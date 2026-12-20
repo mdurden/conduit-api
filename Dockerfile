@@ -49,7 +49,7 @@ COPY --from=build /src/src/prisma/migrations ./src/prisma/migrations
 ARG GIT_SHA=unknown
 ENV GIT_SHA=${GIT_SHA}
 LABEL org.opencontainers.image.revision=${GIT_SHA} \
-      org.opencontainers.image.source="https://github.com/OWNER/conduit-api"
+      org.opencontainers.image.source="https://github.com/mdurden/conduit-api"
 
 # The node user (uid 1000) ships with the base image. A numeric UID lets
 # Kubernetes verify runAsNonRoot without resolving /etc/passwd.

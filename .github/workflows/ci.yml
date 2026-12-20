@@ -184,8 +184,9 @@ jobs:
     name: deploy to dev (GitOps)
     needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # Replace OWNER with the GitHub account that holds the platform repo.
-    uses: OWNER/realworld-platform/.github/workflows/update-image-tag.yml@main
+    # If you fork these repos into another account, change mdurden to the
+    # account that holds realworld-platform.
+    uses: mdurden/realworld-platform/.github/workflows/update-image-tag.yml@main
     with:
       component: api
       tag: ${{ needs.image.outputs.tag }}
