@@ -36,9 +36,14 @@ ENV NODE_ENV=production PORT=3000
 COPY --from=build /src/dist/api/package.json /src/dist/api/package-lock.json ./
 # The Prisma CLI is kept in the image so the same immutable artifact runs the
 # schema migration job; versions must match @prisma/client.
+# npm and corepack are removed afterwards: nothing at runtime uses them (the
+# migration job calls node_modules/.bin/prisma directly), and their bundled
+# dependencies are most of what an image scanner finds in a Node base image.
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --no-audit --no-fund \
- && npm install --no-save --no-audit --no-fund prisma@4.16.2
+ && npm install --no-save --no-audit --no-fund prisma@4.16.2 \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 COPY --from=build /src/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /src/dist/api ./
