@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import auth from '../auth/auth';
 import getTags from './tag.service';
+import { cached } from '../../cache';
 
 const router = Router();
 
@@ -12,7 +13,11 @@ const router = Router();
  */
 router.get('/tags', auth.optional, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const tags = await getTags(req.auth?.user?.id);
+    const userId = req.auth?.user?.id;
+    // The anonymous tag list is the same for every visitor and is requested
+    // on every home page load, so it is served from the cache tier.
+    // Personalised lists are not cached.
+    const tags = userId ? await getTags(userId) : await cached('tags:anonymous', 60, () => getTags());
     res.json({ tags });
   } catch (error) {
     next(error);

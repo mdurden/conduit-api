@@ -1,0 +1,43 @@
+# Local stack that mirrors the deployed tiers: API + PostgreSQL + Valkey.
+#   docker compose up --build
+#   curl localhost:3000/readyz
+# The migrate service runs the same image and command as the Kubernetes
+# PreSync job.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: conduit
+      POSTGRES_PASSWORD: conduit
+      POSTGRES_DB: conduit
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conduit"]
+      interval: 2s
+      retries: 30
+
+  cache:
+    image: valkey/valkey:8-alpine
+    ports: ["6379:6379"]
+
+  migrate:
+    build: .
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://conduit:conduit@db:5432/conduit
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://conduit:conduit@db:5432/conduit
+      REDIS_URL: redis://cache:6379
+      JWT_SECRET: local-only-not-a-secret
+    ports: ["3000:3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started

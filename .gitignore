@@ -40,3 +40,6 @@ testem.log
 Thumbs.db
 
 .nx/cache
+
+# performance test output
+perf/results
