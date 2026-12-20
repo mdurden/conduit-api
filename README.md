@@ -1,3 +1,27 @@
+> [!NOTE]
+> **This fork is one of three repositories in a DevOps take-home solution.**
+> Start at [`realworld-platform`](https://github.com/OWNER/realworld-platform):
+> its README covers the architecture, setup, design decisions and known gaps.
+>
+> | Repository | Role |
+> |---|---|
+> | [`realworld-platform`](https://github.com/OWNER/realworld-platform) | Terraform, Argo CD GitOps config, Helm chart, platform pipelines, docs |
+> | **`conduit-api`** (this repo) | Node/Express/Prisma API |
+> | [`conduit-web`](https://github.com/OWNER/conduit-web) | React frontend |
+>
+> Added in this fork, on top of upstream:
+> - `src/app/observability.ts`: `/healthz`, `/readyz` (checks the database),
+>   `/version`, Prometheus `/metrics` and a JSON access log per request
+> - `src/app/cache.ts`: Valkey/Redis cache for the tag list that falls back to
+>   the database if the cache is unavailable
+> - Graceful shutdown on SIGTERM, and a required `JWT_SECRET` in production (`src/main.ts`)
+> - `Dockerfile` (multi-stage, non-root) and `docker-compose.yml` for local runs
+> - `perf/`: k6 load test and a comparison against the last good baseline
+> - `.github/workflows/ci.yml`: lint, unit tests, RealWorld API spec, image
+>   scan and push, deploy to dev, smoke tests and the performance gate
+>
+> Why three repositories: [ADR 0007](https://github.com/OWNER/realworld-platform/blob/main/docs/adr/0007-repository-layout.md).
+
 # ![Node/Express/Prisma Example App](project-logo.png)
 
 [![Build Status](https://travis-ci.org/anishkny/node-express-realworld-example-app.svg?branch=master)](https://travis-ci.org/anishkny/node-express-realworld-example-app)

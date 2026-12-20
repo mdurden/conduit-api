@@ -190,7 +190,9 @@ jobs:
       component: api
       tag: ${{ needs.image.outputs.tag }}
       environment: dev
-    secrets: inherit
+      app_client_id: ${{ vars.GITOPS_APP_CLIENT_ID }}
+    secrets:
+      GITOPS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}
 
   verify-dev:
     name: verify dev (smoke + performance)
