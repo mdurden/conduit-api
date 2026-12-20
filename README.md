@@ -13,12 +13,17 @@
 > - `src/app/observability.ts`: `/healthz`, `/readyz` (checks the database),
 >   `/version`, Prometheus `/metrics` and a JSON access log per request
 > - `src/app/cache.ts`: Valkey/Redis cache for the tag list that falls back to
->   the database if the cache is unavailable
+>   the database if the cache is unavailable, cleared on every article write
+> - `src/app/visibility.ts`: upstream showed anonymous visitors only content
+>   by seeded "demo" users; that is now opt-in (`CONTENT_VISIBILITY=demo-only`)
 > - Graceful shutdown on SIGTERM, and a required `JWT_SECRET` in production (`src/main.ts`)
 > - `Dockerfile` (multi-stage, non-root) and `docker-compose.yml` for local runs
 > - `perf/`: k6 load test and a comparison against the last good baseline
-> - `.github/workflows/ci.yml`: lint, unit tests, RealWorld API spec, image
->   scan and push, deploy to dev, smoke tests and the performance gate
+> - `tests/smoke/api.hurl`: end-to-end smoke suite, the blocking gate in CI
+>   and after every dev deploy
+> - `.github/workflows/ci.yml`: lint, unit tests, smoke suite, RealWorld API
+>   spec (report only), image scan and push, deploy to dev, and the
+>   performance gate
 >
 > Why three repositories: [ADR 0007](https://github.com/mdurden/realworld-platform/blob/main/docs/adr/0007-repository-layout.md).
 

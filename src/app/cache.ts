@@ -8,6 +8,9 @@ import Redis from 'ioredis';
  * never correctness or availability.
  */
 
+/** Key of the anonymous tag list; cleared whenever an article changes. */
+export const TAGS_CACHE_KEY = 'tags:anonymous';
+
 let client: Redis | null = null;
 
 const getClient = (): Redis | null => {
@@ -50,6 +53,17 @@ export const cached = async <T>(key: string, ttlSeconds: number, load: () => Pro
     redis.set(key, JSON.stringify(value), 'EX', ttlSeconds).catch(() => undefined);
   }
   return value;
+};
+
+/**
+ * Drop a cached value after a write that changes it. Best effort: if Redis is
+ * unreachable the entry simply expires at its TTL.
+ */
+export const invalidate = async (key: string): Promise<void> => {
+  const redis = getClient();
+  if (redis) {
+    await redis.del(key).catch(() => undefined);
+  }
 };
 
 export const closeCache = async (): Promise<void> => {

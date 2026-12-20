@@ -4,6 +4,7 @@ import HttpException from '../../models/http-exception.model';
 import profileMapper from '../profile/profile.utils';
 import articleMapper from './article.mapper';
 import { Tag } from '../tag/tag.model';
+import { demoContentOnly } from '../../visibility';
 
 const buildFindAllQuery = (query: any, id: number | undefined) => {
   const queries: any = [];
@@ -34,7 +35,7 @@ const buildFindAllQuery = (query: any, id: number | undefined) => {
 
   const authorQuery = {
     author: {
-      OR: orAuthorQuery,
+      ...(demoContentOnly() ? { OR: orAuthorQuery } : {}),
       AND: andAuthorQuery,
     },
   };
@@ -436,9 +437,7 @@ export const getCommentsByArticle = async (slug: string, id?: number) => {
     },
     include: {
       comments: {
-        where: {
-          OR: queries,
-        },
+        where: demoContentOnly() ? { OR: queries } : {},
         select: {
           id: true,
           createdAt: true,

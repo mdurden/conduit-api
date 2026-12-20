@@ -1,5 +1,6 @@
 import prisma from '../../../prisma/prisma-client';
 import { Tag } from './tag.model';
+import { demoContentOnly } from '../../visibility';
 
 const getTags = async (id?: number): Promise<string[]> => {
   const queries = [];
@@ -16,11 +17,7 @@ const getTags = async (id?: number): Promise<string[]> => {
   const tags = await prisma.tag.findMany({
     where: {
       articles: {
-        some: {
-          author: {
-            OR: queries,
-          },
-        },
+        some: demoContentOnly() ? { author: { OR: queries } } : {},
       },
     },
     select: {

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import auth from '../auth/auth';
+import { invalidate, TAGS_CACHE_KEY } from '../../cache';
 import {
   addComment,
   createArticle,
@@ -71,6 +72,7 @@ router.get(
 router.post('/articles', auth.required, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const article = await createArticle(req.body.article, req.auth?.user?.id);
+    await invalidate(TAGS_CACHE_KEY);
     res.status(201).json({ article });
   } catch (error) {
     next(error);
@@ -113,6 +115,7 @@ router.put(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const article = await updateArticle(req.body.article, req.params.slug, req.auth?.user?.id);
+      await invalidate(TAGS_CACHE_KEY);
       res.json({ article });
     } catch (error) {
       next(error);
@@ -132,6 +135,7 @@ router.delete(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       await deleteArticle(req.params.slug, req.auth?.user!.id);
+      await invalidate(TAGS_CACHE_KEY);
       res.sendStatus(204);
     } catch (error) {
       next(error);
