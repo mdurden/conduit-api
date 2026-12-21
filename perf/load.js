@@ -108,6 +108,23 @@ export default function (data) {
   sleep(1);
 }
 
+// Delete everything this run created, so dev does not fill up with test
+// posts. Runs once after the load, outside the measured window; its requests
+// are tagged "cleanup" and have no threshold.
+export function teardown(data) {
+  const auth = { headers: { ...json.headers, Authorization: `Token ${data.token}` }, tags: { name: 'cleanup' } };
+  const author = encodeURIComponent(data.user.username);
+  // Deleting shifts the list, so always read the first page until it is empty.
+  for (let page = 0; page < 200; page++) {
+    const res = http.get(`${API}/articles?author=${author}&limit=100&offset=0`, auth);
+    const slugs = res.status === 200 ? res.json('articles').map((a) => a.slug) : [];
+    if (slugs.length === 0) break;
+    for (const slug of slugs) {
+      http.del(`${API}/articles/${slug}`, null, auth);
+    }
+  }
+}
+
 export function handleSummary(data) {
   const p95 = {};
   for (const name of ENDPOINTS) {
