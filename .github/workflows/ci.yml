@@ -284,13 +284,14 @@ jobs:
         env:
           PERF_BUCKET: ${{ vars.PERF_RESULTS_BUCKET }}
         run: |
-          aws s3 cp "s3://${PERF_BUCKET}/conduit-api/dev/baseline.json" perf/results/baseline.json || \
-            echo "no baseline yet; this run becomes the baseline"
-          node perf/compare.js perf/results/baseline.json perf/results/summary.json
+          aws s3 cp "s3://${PERF_BUCKET}/conduit-api/dev/baselines.json" perf/results/baselines.json || \
+            echo "no baseline window yet; this run starts it"
+          node perf/compare.js perf/results/baselines.json perf/results/summary.json
 
-      - name: Promote this run to baseline
+      - name: Add this run to the baseline window
         env:
           PERF_BUCKET: ${{ vars.PERF_RESULTS_BUCKET }}
         run: |
           aws s3 cp perf/results/summary.json "s3://${PERF_BUCKET}/conduit-api/dev/history/${GITHUB_SHA}.json"
-          aws s3 cp perf/results/summary.json "s3://${PERF_BUCKET}/conduit-api/dev/baseline.json"
+          node perf/promote.js perf/results/baselines.json perf/results/summary.json perf/results/baselines.next.json
+          aws s3 cp perf/results/baselines.next.json "s3://${PERF_BUCKET}/conduit-api/dev/baselines.json"

@@ -13,6 +13,9 @@ import { check, sleep } from 'k6';
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const API = `${BASE_URL}/api`;
 const RUN_ID = `${Date.now()}`;
+// Bump PROFILE whenever the traffic mix or load shape changes: compare.js only
+// compares runs with the same profile.
+const PROFILE = 'v2';
 
 // Every named endpoint gets a threshold so k6 reports it as its own
 // sub-metric. The absolute limits are a coarse SLO; the regression gate is
@@ -87,15 +90,20 @@ export default function (data) {
     check(one, { 'article 200': (r) => r.status === 200 });
   }
 
-  // ~10% of iterations perform writes, roughly matching a read-heavy site.
-  if (Math.random() < 0.1) {
+  // ~25% of iterations log in, so the login p95 (bcrypt, CPU-bound) rests on
+  // enough samples to be stable; ~10% also write, roughly matching a
+  // read-heavy site.
+  const roll = Math.random();
+  if (roll < 0.25) {
     const login = http.post(
       `${API}/users/login`,
       JSON.stringify({ user: { email: data.user.email, password: data.user.password } }),
       { ...json, tags: { name: 'login' } },
     );
     check(login, { 'login 200': (r) => r.status === 200 });
+  }
 
+  if (roll < 0.1) {
     const created = http.post(
       `${API}/articles`,
       JSON.stringify({
@@ -143,6 +151,7 @@ export function handleSummary(data) {
     generated_at: new Date().toISOString(),
     base_url: BASE_URL,
     git_sha: __ENV.GIT_SHA || 'unknown',
+    profile: PROFILE,
     p95_ms: p95,
     error_rate: data.metrics.http_req_failed ? data.metrics.http_req_failed.values.rate : null,
     rps: data.metrics.http_reqs ? Math.round(data.metrics.http_reqs.values.rate * 10) / 10 : null,
