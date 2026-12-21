@@ -17,7 +17,10 @@ const RUN_ID = `${Date.now()}`;
 // Every named endpoint gets a threshold so k6 reports it as its own
 // sub-metric. The absolute limits are a coarse SLO; the regression gate is
 // relative and lives in compare.js.
-const ENDPOINTS = ['list_articles', 'get_article', 'tags', 'login', 'create_article'];
+// "control" is GET /version: same network path, no database or cache work.
+// compare.js subtracts its p95 so runner-to-AWS network distance, which
+// changes from run to run, does not read as a regression.
+const ENDPOINTS = ['control', 'list_articles', 'get_article', 'tags', 'login', 'create_article'];
 
 export const options = {
   scenarios: {
@@ -69,6 +72,9 @@ export function setup() {
 
 export default function (data) {
   const auth = { headers: { ...json.headers, Authorization: `Token ${data.token}` } };
+
+  const control = http.get(`${BASE_URL}/version`, { tags: { name: 'control' } });
+  check(control, { 'version 200': (r) => r.status === 200 });
 
   const list = http.get(`${API}/articles?limit=10&offset=0`, { tags: { name: 'list_articles' } });
   check(list, { 'list 200': (r) => r.status === 200 });

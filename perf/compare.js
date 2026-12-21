@@ -10,6 +10,16 @@
 // The absolute floor stops fast endpoints (5 ms -> 7 ms) from failing on
 // noise. The error rate must not exceed MAX_ERROR_RATE (default 1%).
 //
+// The load runs from a GitHub-hosted runner, so every p95 includes the
+// network between the runner and AWS, which varies from run to run (a
+// constant +27 ms on every endpoint was the first false alarm). When both
+// runs measured the "control" endpoint (GET /version, no database or cache
+// work), endpoints are compared on p95 minus the control p95, the server's
+// own share. That is an approximation (a difference of percentiles, not the
+// percentile of a difference), good enough to cancel a constant offset. If
+// the baseline predates the control, only the error rate is checked and this
+// run becomes the new baseline.
+//
 // Writes a Markdown table to $GITHUB_STEP_SUMMARY when it is set.
 
 const fs = require('fs');
@@ -33,11 +43,25 @@ if (fs.existsSync(baselinePath)) {
 const rows = [];
 let failed = false;
 
-for (const [name, now] of Object.entries(current.p95_ms || {})) {
-  const before = baseline?.p95_ms?.[name];
+const CONTROL = 'control';
+const nowControl = current.p95_ms?.[CONTROL];
+const beforeControl = baseline?.p95_ms?.[CONTROL];
+const adjusted = nowControl !== undefined && beforeControl !== undefined;
+// A baseline without the control cannot be compared fairly: rebaseline.
+const rebaseline = baseline !== null && nowControl !== undefined && beforeControl === undefined;
+const fmt = (n) => (n === undefined ? '-' : Math.round(n * 10) / 10);
+
+for (const [name, nowRaw] of Object.entries(current.p95_ms || {})) {
+  const beforeRaw = baseline?.p95_ms?.[name];
+  if (name === CONTROL) {
+    rows.push(`| ${name} (network) | ${fmt(beforeRaw)} | ${fmt(nowRaw)} | | info |`);
+    continue;
+  }
   let verdict = 'new';
   let delta = '';
-  if (before !== undefined) {
+  if (beforeRaw !== undefined && !rebaseline) {
+    const before = adjusted ? Math.max(beforeRaw - beforeControl, 0) : beforeRaw;
+    const now = adjusted ? Math.max(nowRaw - nowControl, 0) : nowRaw;
     const diff = now - before;
     const pct = before > 0 ? diff / before : 0;
     delta = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} ms (${(pct * 100).toFixed(0)}%)`;
@@ -47,8 +71,13 @@ for (const [name, now] of Object.entries(current.p95_ms || {})) {
     } else {
       verdict = 'ok';
     }
+  } else if (rebaseline) {
+    verdict = 'rebaseline';
   }
-  rows.push(`| ${name} | ${before ?? '-'} | ${now} | ${delta} | ${verdict} |`);
+  const shown = (raw, ctl) => (adjusted ? `${fmt(raw)} (${fmt(Math.max(raw - ctl, 0))})` : `${fmt(raw)}`);
+  rows.push(
+    `| ${name} | ${beforeRaw === undefined ? '-' : shown(beforeRaw, beforeControl)} | ${shown(nowRaw, nowControl)} | ${delta} | ${verdict} |`,
+  );
 }
 
 if (current.error_rate !== null && current.error_rate > maxErrorRate) {
@@ -57,6 +86,12 @@ if (current.error_rate !== null && current.error_rate > maxErrorRate) {
 
 const report = [
   `### Performance check (${baseline ? `baseline ${baseline.git_sha?.slice(0, 7)}` : 'no baseline yet'})`,
+  '',
+  adjusted
+    ? 'p95 in ms; in brackets, minus the control (network) p95. The change compares the bracketed values.'
+    : rebaseline
+      ? 'The baseline predates the control (network) measurement, so latency is not compared; this run becomes the baseline.'
+      : 'p95 in ms.',
   '',
   '| endpoint | baseline p95 (ms) | current p95 (ms) | change | result |',
   '|---|---|---|---|---|',
