@@ -238,6 +238,10 @@ jobs:
 
       - name: Wait for Argo CD to roll out ${{ env.TAG }}
         run: |
+          if [ -z "${BASE_URL}" ]; then
+            echo "::error::Repository variable DEV_BASE_URL is not set (see the realworld-platform README, step 4)."
+            exit 1
+          fi
           deadline=$((SECONDS + 900))
           until [ "$(curl -fsS "${BASE_URL}/version" | jq -r .version)" = "${TAG}" ]; do
             if [ $SECONDS -ge $deadline ]; then
